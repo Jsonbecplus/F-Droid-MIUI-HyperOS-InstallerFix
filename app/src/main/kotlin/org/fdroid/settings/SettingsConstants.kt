@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import org.fdroid.R
 import org.fdroid.database.AppListSortOrder
 import org.fdroid.settings.SettingsConstants.AppUpdateValues
+import org.fdroid.settings.SettingsConstants.InstallMethodValues
 import org.fdroid.settings.SettingsConstants.MirrorChooserValues
 import org.fdroid.settings.SettingsConstants.RepoUpdateValues
 
@@ -30,6 +31,26 @@ object SettingsConstants {
     OnlyWifi(true),
     Always(true),
     Never(false),
+  }
+
+  /**
+   * How downloaded APKs are installed.
+   *
+   * Note that [External] and [Root] bypass the [android.content.pm.PackageInstaller] session API
+   * that [Session] uses. A future `Shizuku` value can be added here and handled in
+   * `org.fdroid.install.AppInstallManager` by running `pm install` through Shizuku.
+   */
+  enum class InstallMethodValues {
+    /** Use Android's built-in [android.content.pm.PackageInstaller] (pre-approval and sessions). */
+    Session,
+
+    /**
+     * Hand the APK over to the installer app configured in [PREF_KEY_EXTERNAL_INSTALLER_PACKAGE].
+     */
+    External,
+
+    /** Run `pm install` as root via `su`. */
+    Root,
   }
 
   const val PREF_KEY_REPO_AUTO_UPDATES = "repoAutoUpdates"
@@ -102,6 +123,12 @@ object SettingsConstants {
   const val PREF_KEY_INSTALL_HISTORY = "keepInstallHistory"
   const val PREF_DEFAULT_INSTALL_HISTORY = false
 
+  const val PREF_KEY_INSTALL_METHOD = "installMethod"
+  val PREF_DEFAULT_INSTALL_METHOD = InstallMethodValues.Session.name
+
+  const val PREF_KEY_EXTERNAL_INSTALLER_PACKAGE = "externalInstallerPackage"
+  const val PREF_DEFAULT_EXTERNAL_INSTALLER_PACKAGE = ""
+
   const val PREF_KEY_LAST_DB_REPAIR_CHECK = "lastDbRepairCheck"
   const val PREF_DEFAULT_LAST_DB_REPAIR_CHECK = -1L
 }
@@ -125,4 +152,11 @@ fun String?.toMirrorChooserValue() =
     if (this == null) MirrorChooserValues.Random else MirrorChooserValues.valueOf(this)
   } catch (_: IllegalArgumentException) {
     MirrorChooserValues.Random
+  }
+
+fun String?.toInstallMethodValue() =
+  try {
+    if (this == null) InstallMethodValues.Session else InstallMethodValues.valueOf(this)
+  } catch (_: IllegalArgumentException) {
+    InstallMethodValues.Session
   }

@@ -1,11 +1,21 @@
 pluginManagement {
     repositories {
-        mavenCentral()
-        google()
-        gradlePluginPortal()
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
     }
 }
 
+dependencyResolutionManagement {
+    // Use the mirror repositories below instead of the ones declared in build.gradle
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+    }
+}
+
+rootProject.name = "fdroidclient"
 include ':app'
 include ':libs:core'
 include ':libs:sharedTest'

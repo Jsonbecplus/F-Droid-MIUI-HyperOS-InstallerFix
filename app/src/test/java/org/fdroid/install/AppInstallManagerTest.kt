@@ -45,6 +45,8 @@ import org.fdroid.fdroid.ProgressListener
 import org.fdroid.history.HistoryManager
 import org.fdroid.history.InstallEvent
 import org.fdroid.index.v2.FileV1
+import org.fdroid.settings.SettingsConstants.InstallMethodValues
+import org.fdroid.settings.SettingsManager
 import org.fdroid.utils.isOldXiaomi
 import org.junit.After
 import org.junit.Before
@@ -59,6 +61,8 @@ internal class AppInstallManagerTest {
   private val context: Context = mockk(relaxed = true)
   private val downloaderFactory: DownloaderFactory = mockk(relaxed = true)
   private val sessionInstallManager: SessionInstallManager = mockk()
+  private val alternativeInstaller: AlternativeInstaller = mockk()
+  private val settingsManager: SettingsManager = mockk()
   private val notificationManager: NotificationManager = mockk()
   private val historyManager: HistoryManager = mockk(relaxed = true)
   private val iconResolver: InstallIconResolver = mockk(relaxed = true)
@@ -128,12 +132,15 @@ internal class AppInstallManagerTest {
     every { notificationManager.cancelAppInstallNotification() } just runs
     every { downloaderFactory.create(any(), any(), any(), any()) } returns downloader
     every { getUri(any(), any()) } returns mockk(relaxed = true)
+    every { settingsManager.installMethod } returns InstallMethodValues.Session
 
     appInstallManager =
       AppInstallManager(
         context = context,
         downloaderFactory = downloaderFactory,
         sessionInstallManager = sessionInstallManager,
+        alternativeInstaller = alternativeInstaller,
+        settingsManager = settingsManager,
         notificationManager = notificationManager,
         iconResolver = iconResolver,
         historyManager = historyManager,
@@ -851,5 +858,34 @@ internal class AppInstallManagerTest {
     assertIs<InstallState.UserAborted>(result)
     verify(exactly = 1) { sessionInstallManager.installLegacy(any()) }
     coVerify(exactly = 0) { sessionInstallManager.install(any(), any(), any(), any()) }
+  }
+
+  @Test
+  fun `install hands APK to external installer when configured`() = runBlocking {
+    every { settingsManager.installMethod } returns InstallMethodValues.External
+    every { alternativeInstaller.installExternally(any(), any()) } returns installedState
+
+    val result = installApp()
+
+    assertIs<InstallState.Installed>(result)
+    coVerify(exactly = 0) {
+      sessionInstallManager.requestPreapproval(any(), any(), any(), any(), any())
+    }
+    coVerify(exactly = 0) { sessionInstallManager.install(any(), any(), any(), any()) }
+    verify(exactly = 1) { alternativeInstaller.installExternally(any(), any()) }
+  }
+
+  @Test
+  fun `install uses root installer when configured`() = runBlocking {
+    every { settingsManager.installMethod } returns InstallMethodValues.Root
+    coEvery { alternativeInstaller.installAsRoot(any(), any()) } returns installedState
+
+    val result = installApp()
+
+    assertIs<InstallState.Installed>(result)
+    coVerify(exactly = 0) {
+      sessionInstallManager.requestPreapproval(any(), any(), any(), any(), any())
+    }
+    coVerify(exactly = 1) { alternativeInstaller.installAsRoot(any(), any()) }
   }
 }

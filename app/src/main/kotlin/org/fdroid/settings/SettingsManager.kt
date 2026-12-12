@@ -21,11 +21,14 @@ import me.zhanghai.compose.preference.isDefaultPreferenceFlowAndroidLongSupportE
 import mu.KotlinLogging
 import org.fdroid.database.AppListSortOrder
 import org.fdroid.settings.SettingsConstants.AppUpdateValues
+import org.fdroid.settings.SettingsConstants.InstallMethodValues
 import org.fdroid.settings.SettingsConstants.MirrorChooserValues
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_APP_AUTO_UPDATES
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_APP_LIST_SORT_ORDER
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_DYNAMIC_COLORS
+import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_EXTERNAL_INSTALLER_PACKAGE
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_INSTALL_HISTORY
+import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_INSTALL_METHOD
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_LAST_DB_REPAIR_CHECK
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_LAST_UPDATE_CHECK
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_MIRROR_CHOOSER
@@ -45,8 +48,10 @@ import org.fdroid.settings.SettingsConstants.PREF_ERROR_CACHE_DEFAULT
 import org.fdroid.settings.SettingsConstants.PREF_KEY_APP_AUTO_UPDATES
 import org.fdroid.settings.SettingsConstants.PREF_KEY_APP_LIST_SORT_ORDER
 import org.fdroid.settings.SettingsConstants.PREF_KEY_DYNAMIC_COLORS
+import org.fdroid.settings.SettingsConstants.PREF_KEY_EXTERNAL_INSTALLER_PACKAGE
 import org.fdroid.settings.SettingsConstants.PREF_KEY_IGNORED_APP_ISSUES
 import org.fdroid.settings.SettingsConstants.PREF_KEY_INSTALL_HISTORY
+import org.fdroid.settings.SettingsConstants.PREF_KEY_INSTALL_METHOD
 import org.fdroid.settings.SettingsConstants.PREF_KEY_LAST_DB_REPAIR_CHECK
 import org.fdroid.settings.SettingsConstants.PREF_KEY_LAST_UPDATE_CHECK
 import org.fdroid.settings.SettingsConstants.PREF_KEY_MIRROR_CHOOSER
@@ -108,6 +113,22 @@ class SettingsManager @Inject constructor(@param:ApplicationContext private val 
       prefsFlow
         .map { it.get<String>(PREF_KEY_APP_AUTO_UPDATES).toAppUpdateValue() }
         .distinctUntilChanged()
+
+  val installMethod: InstallMethodValues
+    get() =
+      prefs.getString(PREF_KEY_INSTALL_METHOD, PREF_DEFAULT_INSTALL_METHOD).toInstallMethodValue()
+
+  var externalInstallerPackage: String
+    get() =
+      prefs
+        .getString(
+          PREF_KEY_EXTERNAL_INSTALLER_PACKAGE,
+          PREF_DEFAULT_EXTERNAL_INSTALLER_PACKAGE,
+        )
+        .orEmpty()
+    set(value) {
+      prefs.edit { putString(PREF_KEY_EXTERNAL_INSTALLER_PACKAGE, value.trim()) }
+    }
 
   var lastRepoUpdate: Long
     get() =

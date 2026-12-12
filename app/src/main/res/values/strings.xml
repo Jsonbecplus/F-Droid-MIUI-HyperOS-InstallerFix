@@ -651,6 +651,29 @@
     <string name="install_history_delete_ally">Delete installation history</string>
     <string name="install_history_delete_text">Delete the installation history?</string>
 
+    <string name="pref_category_installation">Installation</string>
+    <string name="install_method_title">Installation method</string>
+    <string name="install_method_session">System installer</string>
+    <string name="install_method_external">External installer app</string>
+    <string name="install_method_root">Root (pm install)</string>
+    <string name="install_method_summary_session">Install apps with Android\'s built-in package installer</string>
+    <string name="install_method_summary_external">Hand downloaded apps over to the installer app set below. Only works while F-Droid is open, so background updates are not supported.</string>
+    <string name="install_method_summary_root">Install apps automatically by running \"pm install\" as root. Requires root access.</string>
+    <string name="install_external_package_title">Installer app package name</string>
+    <string name="install_external_package_empty">Not set. Tap to enter the package name of an installer app.</string>
+    <string name="install_external_package_hint">com.example.installer</string>
+    <string name="install_external_package_dialog_title">Installer app package name</string>
+    <string name="install_external_package_dialog_text">Enter the package name of the app that should install APKs downloaded by F-Droid, for example an installer app you trust.\n\nYou can find an app\'s package name in its app info screen or in the technical info of its details page here.</string>
+    <string name="install_external_package_invalid">Invalid package name</string>
+    <string name="install_external_no_package">No external installer app configured. Set one in the installation settings.</string>
+    <string name="install_external_needs_foreground">The external installer can only be started while F-Droid is open.</string>
+    <string name="install_external_not_found">The app %1$s cannot install APKs.</string>
+    <string name="install_external_error">Could not start the external installer: %1$s</string>
+    <string name="install_root_unavailable">Root access is not available. Make sure root is enabled and \"su\" is installed.</string>
+    <string name="install_root_timeout">Root installation timed out.</string>
+    <string name="install_root_failed">Root installation failed: %1$s</string>
+    <string name="install_root_error">Root installation error: %1$s</string>
+
     <string name="expand">Expand</string>
     <string name="collapse">Collapse</string>
     <string name="call_to_action_keepandroidopen">F-Droid is under threat. Google is changing the way you install apps on your device. We need your help.</string>

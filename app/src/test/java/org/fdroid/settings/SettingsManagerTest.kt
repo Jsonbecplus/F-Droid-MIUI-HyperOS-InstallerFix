@@ -13,8 +13,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.setMain
 import org.fdroid.settings.SettingsConstants.AppUpdateValues
+import org.fdroid.settings.SettingsConstants.InstallMethodValues
 import org.fdroid.settings.SettingsConstants.MirrorChooserValues
 import org.fdroid.settings.SettingsConstants.PREF_KEY_APP_AUTO_UPDATES
+import org.fdroid.settings.SettingsConstants.PREF_KEY_INSTALL_METHOD
 import org.fdroid.settings.SettingsConstants.PREF_KEY_MIRROR_CHOOSER
 import org.fdroid.settings.SettingsConstants.PREF_KEY_PROXY
 import org.fdroid.settings.SettingsConstants.PREF_KEY_REPO_AUTO_UPDATES
@@ -127,6 +129,28 @@ class SettingsManagerTest {
       prefs.getString(PREF_KEY_MIRROR_CHOOSER, null),
     )
     assertFalse(prefs.contains("preferForeign"))
+  }
+
+  @Test
+  fun testInstallMethodDefaultsToSession() {
+    val settingsManager = SettingsManager(context)
+    assertEquals(InstallMethodValues.Session, settingsManager.installMethod)
+    assertEquals("", settingsManager.externalInstallerPackage)
+  }
+
+  @Test
+  fun testInstallMethodFallsBackToSessionForUnknownValue() {
+    prefs.edit { putString(PREF_KEY_INSTALL_METHOD, "unknown") }
+    assertEquals(InstallMethodValues.Session, SettingsManager(context).installMethod)
+  }
+
+  @Test
+  fun testInstallMethodAndExternalInstallerPackage() {
+    prefs.edit { putString(PREF_KEY_INSTALL_METHOD, InstallMethodValues.External.name) }
+    val settingsManager = SettingsManager(context)
+    assertEquals(InstallMethodValues.External, settingsManager.installMethod)
+    settingsManager.externalInstallerPackage = " com.example.installer "
+    assertEquals("com.example.installer", settingsManager.externalInstallerPackage)
   }
 }
 

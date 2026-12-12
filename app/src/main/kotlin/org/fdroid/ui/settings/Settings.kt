@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Screenshot
@@ -63,9 +64,12 @@ import me.zhanghai.compose.preference.rememberPreferenceState
 import me.zhanghai.compose.preference.switchPreference
 import org.fdroid.R
 import org.fdroid.settings.SettingsConstants.AppUpdateValues
+import org.fdroid.settings.SettingsConstants.InstallMethodValues
 import org.fdroid.settings.SettingsConstants.MirrorChooserValues
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_APP_AUTO_UPDATES
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_DYNAMIC_COLORS
+import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_EXTERNAL_INSTALLER_PACKAGE
+import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_INSTALL_METHOD
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_MIRROR_CHOOSER
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_PREVENT_SCREENSHOTS
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_PROXY
@@ -73,6 +77,8 @@ import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_REPO_AUTO_UPDATES
 import org.fdroid.settings.SettingsConstants.PREF_DEFAULT_THEME
 import org.fdroid.settings.SettingsConstants.PREF_KEY_APP_AUTO_UPDATES
 import org.fdroid.settings.SettingsConstants.PREF_KEY_DYNAMIC_COLORS
+import org.fdroid.settings.SettingsConstants.PREF_KEY_EXTERNAL_INSTALLER_PACKAGE
+import org.fdroid.settings.SettingsConstants.PREF_KEY_INSTALL_METHOD
 import org.fdroid.settings.SettingsConstants.PREF_KEY_MIRROR_CHOOSER
 import org.fdroid.settings.SettingsConstants.PREF_KEY_PREVENT_SCREENSHOTS
 import org.fdroid.settings.SettingsConstants.PREF_KEY_PROXY
@@ -82,6 +88,7 @@ import org.fdroid.settings.SettingsConstants.PREF_USE_DNS_CACHE
 import org.fdroid.settings.SettingsConstants.PREF_USE_DNS_CACHE_DEFAULT
 import org.fdroid.settings.SettingsConstants.RepoUpdateValues
 import org.fdroid.settings.toAppUpdateValue
+import org.fdroid.settings.toInstallMethodValue
 import org.fdroid.settings.toMirrorChooserValue
 import org.fdroid.settings.toRepoUpdateValue
 import org.fdroid.ui.FDroidContent
@@ -111,9 +118,17 @@ fun Settings(
     val context = LocalContext.current
     val res = LocalResources.current
     var showAppIconDialog by rememberSaveable { mutableStateOf(false) }
+    var showInstallerPackageDialog by rememberSaveable { mutableStateOf(false) }
     ProvidePreferenceLocals(model.prefsFlow) {
       val showProxyError = remember { mutableStateOf(false) }
       val proxyState = rememberPreferenceState(PREF_KEY_PROXY, PREF_DEFAULT_PROXY)
+      val installMethod =
+        rememberPreferenceState(PREF_KEY_INSTALL_METHOD, PREF_DEFAULT_INSTALL_METHOD)
+      val externalInstallerPackage =
+        rememberPreferenceState(
+          PREF_KEY_EXTERNAL_INSTALLER_PACKAGE,
+          PREF_DEFAULT_EXTERNAL_INSTALLER_PACKAGE,
+        )
       LazyColumn(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
         preferenceCategory(
           key = "pref_category_display",
@@ -358,6 +373,69 @@ fun Settings(
           },
         )
         preferenceCategory(
+          key = "pref_category_installation",
+          title = { Text(stringResource(R.string.pref_category_installation)) },
+        )
+        listPreference(
+          key = PREF_KEY_INSTALL_METHOD,
+          defaultValue = PREF_DEFAULT_INSTALL_METHOD,
+          title = { Text(stringResource(R.string.install_method_title)) },
+          icon = {
+            Icon(
+              imageVector = Icons.Default.InstallMobile,
+              contentDescription = null,
+              modifier = Modifier.semantics { hideFromAccessibility() },
+            )
+          },
+          summary = { strValue ->
+            Text(
+              stringResource(
+                when (strValue.toInstallMethodValue()) {
+                  InstallMethodValues.Session -> R.string.install_method_summary_session
+                  InstallMethodValues.External -> R.string.install_method_summary_external
+                  InstallMethodValues.Root -> R.string.install_method_summary_root
+                },
+              ),
+            )
+          },
+          values = InstallMethodValues.entries.map { it.name },
+          valueToText = { value ->
+            AnnotatedString(
+              res.getString(
+                when (value.toInstallMethodValue()) {
+                  InstallMethodValues.Session -> R.string.install_method_session
+                  InstallMethodValues.External -> R.string.install_method_external
+                  InstallMethodValues.Root -> R.string.install_method_root
+                },
+              ),
+            )
+          },
+        )
+        if (installMethod.value.toInstallMethodValue() == InstallMethodValues.External) {
+          preference(
+            key = PREF_KEY_EXTERNAL_INSTALLER_PACKAGE,
+            title = { Text(stringResource(R.string.install_external_package_title)) },
+            icon = {
+              Icon(
+                imageVector = Icons.Default.Android,
+                contentDescription = null,
+                modifier = Modifier.semantics { hideFromAccessibility() },
+              )
+            },
+            summary = {
+              val packageName = externalInstallerPackage.value
+              Text(
+                if (packageName.isBlank()) {
+                  stringResource(R.string.install_external_package_empty)
+                } else {
+                  packageName
+                },
+              )
+            },
+            onClick = { showInstallerPackageDialog = true },
+          )
+        }
+        preferenceCategory(
           key = "pref_category_network",
           title = { Text(stringResource(R.string.pref_category_network)) },
         )
@@ -434,6 +512,15 @@ fun Settings(
           },
         )
       }
+      if (showInstallerPackageDialog)
+        InstallerPackageDialog(
+          initialPackageName = externalInstallerPackage.value,
+          onSave = { packageName ->
+            externalInstallerPackage.value = packageName
+            showInstallerPackageDialog = false
+          },
+          onDismissRequest = { showInstallerPackageDialog = false },
+        )
     }
     if (showAppIconDialog)
       AppIconDialog(

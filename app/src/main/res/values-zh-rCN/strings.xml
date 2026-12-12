@@ -511,4 +511,27 @@
     <string name="db_closed_migrating">正在迁移数据库…\n\n这可能需要一些时间</string>
     <string name="app_beta_available">%s 版可用</string>
     <string name="app_beta_opt_in">自动获取测试版更新</string>
+
+    <string name="pref_category_installation">安装</string>
+    <string name="install_method_title">安装方式</string>
+    <string name="install_method_session">系统安装器</string>
+    <string name="install_method_external">外部安装器应用</string>
+    <string name="install_method_root">Root（pm install）</string>
+    <string name="install_method_summary_session">使用 Android 内置的软件包安装器安装应用</string>
+    <string name="install_method_summary_external">将下载的应用交给下方指定的安装器应用处理。仅在 F-Droid 打开时有效，因此不支持后台自动更新。</string>
+    <string name="install_method_summary_root">以 root 身份运行“pm install”自动安装应用。需要 root 权限。</string>
+    <string name="install_external_package_title">安装器应用包名</string>
+    <string name="install_external_package_empty">未设置。点击输入安装器应用的包名。</string>
+    <string name="install_external_package_hint">com.example.installer</string>
+    <string name="install_external_package_dialog_title">安装器应用包名</string>
+    <string name="install_external_package_dialog_text">输入应安装 F-Droid 下载的 APK 的应用包名，例如你信任的安装器应用。\n\n你可以在应用信息界面或此处的应用详情“技术信息”中找到包名。</string>
+    <string name="install_external_package_invalid">包名无效</string>
+    <string name="install_external_no_package">未配置外部安装器应用。请在安装设置中配置。</string>
+    <string name="install_external_needs_foreground">外部安装器只能在 F-Droid 打开时启动。</string>
+    <string name="install_external_not_found">应用 %1$s 无法安装 APK。</string>
+    <string name="install_external_error">无法启动外部安装器：%1$s</string>
+    <string name="install_root_unavailable">无法获取 root 权限。请确保已启用 root 并安装了“su”。</string>
+    <string name="install_root_timeout">root 安装超时。</string>
+    <string name="install_root_failed">root 安装失败：%1$s</string>
+    <string name="install_root_error">root 安装出错：%1$s</string>
 </resources>

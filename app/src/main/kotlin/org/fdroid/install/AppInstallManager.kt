@@ -37,6 +37,8 @@ import org.fdroid.history.HistoryManager
 import org.fdroid.history.InstallEvent
 import org.fdroid.history.UninstallEvent
 import org.fdroid.index.v2.PackageVersion
+import org.fdroid.settings.SettingsConstants.InstallMethodValues
+import org.fdroid.settings.SettingsManager
 import org.fdroid.utils.IoDispatcher
 import org.fdroid.utils.isOldXiaomi
 
@@ -47,6 +49,8 @@ constructor(
   @param:ApplicationContext private val context: Context,
   private val downloaderFactory: DownloaderFactory,
   private val sessionInstallManager: SessionInstallManager,
+  private val alternativeInstaller: AlternativeInstaller,
+  private val settingsManager: SettingsManager,
   private val notificationManager: NotificationManager,
   private val historyManager: HistoryManager,
   private val iconResolver: InstallIconResolver,
@@ -242,14 +246,21 @@ constructor(
     log.info { "Started install of ${appMetadata.packageName}" }
     currentCoroutineContext().ensureActive()
     // request pre-approval from user (if available)
+    val installMethod = settingsManager.installMethod
     val preApprovalResult =
-      sessionInstallManager.requestPreapproval(
-        app = appMetadata,
-        iconGetter = { iconResolver.resolve(iconModel) },
-        isUpdate = currentVersionName != null,
-        version = version,
-        canRequestUserConfirmationNow = canAskPreApprovalNow,
-      )
+      if (installMethod == InstallMethodValues.Session) {
+        sessionInstallManager.requestPreapproval(
+          app = appMetadata,
+          iconGetter = { iconResolver.resolve(iconModel) },
+          isUpdate = currentVersionName != null,
+          version = version,
+          canRequestUserConfirmationNow = canAskPreApprovalNow,
+        )
+      } else {
+        // pre-approval only exists for installations using PackageInstaller sessions
+        log.info { "Using $installMethod for ${appMetadata.packageName}, skipping pre-approval" }
+        PreApprovalResult.NotSupported
+      }
     log.info { "Got pre-approval result $preApprovalResult for ${appMetadata.packageName}" }
     // continue depending on result, abort early if no approval was given
     return when (preApprovalResult) {
@@ -389,20 +400,31 @@ constructor(
         )
       }
 
+    val installMethod = settingsManager.installMethod
     // Xiaomi MIUI is known to break the PackageInstaller API in several ways.
     // Disabling MIUI "optimizations" in developer options fixes it,
     // but we can't ask users to do this (bad UX).
     // Therefore, we have no choice, but to disable it completely for those devices.
     // See: https://github.com/vvb2060/PackageInstallerTest
-    if (isOldXiaomi(context)) {
+    if (installMethod == InstallMethodValues.Session && isOldXiaomi(context)) {
       log.warn { "Old Xiaomi/Redmi device detected, using legacy install for $packageName" }
       sessionInstallManager.installLegacy(file)
       return InstallState.UserAborted
     }
 
-    val result = sessionInstallManager.install(sessionId, packageName, newState, file)
+    val result =
+      when (installMethod) {
+        InstallMethodValues.Session ->
+          sessionInstallManager.install(sessionId, packageName, newState, file)
+        InstallMethodValues.External -> alternativeInstaller.installExternally(file, newState)
+        InstallMethodValues.Root -> alternativeInstaller.installAsRoot(file, newState)
+      }
     log.debug { "Install result: $result" }
-    return if (result is InstallState.PreApproved && result.result is PreApprovalResult.Error) {
+    return if (
+      installMethod == InstallMethodValues.Session &&
+        result is InstallState.PreApproved &&
+        result.result is PreApprovalResult.Error
+    ) {
       // if pre-approval failed (e.g. due to app label mismatch),
       // then try to install again, this time not using the pre-approved session
       sessionInstallManager.install(null, packageName, newState, file)
